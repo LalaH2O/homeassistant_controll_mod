@@ -27,7 +27,7 @@ public class HomeassistantControllClient implements ClientModInitializer {
 	private static float lastHealth = -1.0F;
 	private static int lastLight = -3;
 	private static String lastLightTarget = "";
-	private static int lightDiagnosticTick;
+	private static int flashPrevention = -3;
 
 	private static boolean hadabsorption = false; 
 	private static boolean hadunluck = false; 
@@ -114,15 +114,7 @@ public class HomeassistantControllClient implements ClientModInitializer {
 			if (ModConfig.get().isMasterSwitchEnabled() && ModConfig.get().isLightLevelEnabled()
 					&& client.player != null && client.level != null) {
 				String lightsId = ModConfig.get().getLightsId();
-				lightDiagnosticTick++;
-				if (lightDiagnosticTick >= 200) {
-					lightDiagnosticTick = 0;
-					HomeassistantControll.LOGGER.info(
-							"Light-level sync running: target={}, light value={}",
-							lightsId,
-							client.level.getMaxLocalRawBrightness(BlockPos.containing(client.player.getEyePosition()))
-					);
-				}
+
 				if (!lightsId.equals(lastLightTarget)) {
 					lastLightTarget = lightsId;
 					lastLight = -3;
@@ -132,9 +124,12 @@ public class HomeassistantControllClient implements ClientModInitializer {
 				int totalLight = client.level.getMaxLocalRawBrightness(lightPosition);
 
 				if (totalLight != lastLight) {
-					lastLight = totalLight;
-					float brightness = totalLight * 100.0F / 15.0F;
-					setLightBrightness(lightsId, brightness);
+					flashPrevention = totalLight;
+					if (flashPrevention == totalLight){
+						lastLight = totalLight;
+						float brightness = totalLight * 100.0F / 15.0F;
+						setLightBrightness(lightsId, brightness);
+					}
 				}
 			} else {
 				lastLight = -3;

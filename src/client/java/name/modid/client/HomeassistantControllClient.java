@@ -75,6 +75,7 @@ public class HomeassistantControllClient implements ClientModInitializer {
 	private static boolean hadnether = false;
 	private static boolean hadoverworld = false;
 	private static boolean hadend = false;
+	private static boolean stateInitialized = false;
 
 	private static final KeyMapping OPEN_CONFIG_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.homeassistant-controll.open_config",
@@ -96,6 +97,7 @@ public class HomeassistantControllClient implements ClientModInitializer {
 			Player player = client.player;
 			if (client.player == null) {
 				lastHealth = -1.0F;
+				stateInitialized = false;
 			} else {
 				float currentHealth = client.player.getHealth();
 				if (ModConfig.get().isMasterSwitchEnabled() && ModConfig.get().isHurtEnabled()
@@ -104,6 +106,57 @@ public class HomeassistantControllClient implements ClientModInitializer {
 					triggerHomeAssistantScript(ModConfig.get().getScriptId());
 				}
 				lastHealth = currentHealth;
+
+				if (!stateInitialized) {
+					stateInitialized = true;
+					hadabsorption = player.hasEffect(MobEffects.ABSORPTION);
+					hadunluck = player.hasEffect(MobEffects.UNLUCK);
+					hadbad_omen = player.hasEffect(MobEffects.BAD_OMEN);
+					hadblindness = player.hasEffect(MobEffects.BLINDNESS);
+					hadbreath_of_the_nautilus = player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
+					hadconduit_power = player.hasEffect(MobEffects.CONDUIT_POWER);
+					haddarkness = player.hasEffect(MobEffects.DARKNESS);
+					haddolphins_grace = player.hasEffect(MobEffects.DOLPHINS_GRACE);
+					hadfire_resistance = player.hasEffect(MobEffects.FIRE_RESISTANCE);
+					hadfreezing = player.getTicksFrozen() > 0;
+					hadglowing = player.hasEffect(MobEffects.GLOWING);
+					hadhaste = player.hasEffect(MobEffects.HASTE);
+					hadhealth_boost = player.hasEffect(MobEffects.HEALTH_BOOST);
+					hadhero_of_the_village = player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE);
+					hadhunger = player.hasEffect(MobEffects.HUNGER);
+					hadinfested = player.hasEffect(MobEffects.INFESTED);
+					hadinstant_damage = player.hasEffect(MobEffects.INSTANT_DAMAGE);
+					hadinstant_health = player.hasEffect(MobEffects.INSTANT_HEALTH);
+					hadinvisibility = player.hasEffect(MobEffects.INVISIBILITY);
+					hadjump_boost = player.hasEffect(MobEffects.JUMP_BOOST);
+					hadlevitation = player.hasEffect(MobEffects.LEVITATION);
+					hadluck = player.hasEffect(MobEffects.LUCK);
+					hadmining_fatigue = player.hasEffect(MobEffects.MINING_FATIGUE);
+					hadnausea = player.hasEffect(MobEffects.NAUSEA);
+					hadnight_vision = player.hasEffect(MobEffects.NIGHT_VISION);
+					hadoozing = player.hasEffect(MobEffects.OOZING);
+					hadpoison = player.hasEffect(MobEffects.POISON);
+					hadraid_omen = player.hasEffect(MobEffects.RAID_OMEN);
+					hadregeneration = player.hasEffect(MobEffects.REGENERATION);
+					hadresistance = player.hasEffect(MobEffects.RESISTANCE);
+					hadsaturation = player.hasEffect(MobEffects.SATURATION);
+					hadslow_falling = player.hasEffect(MobEffects.SLOW_FALLING);
+					hadspeed = player.hasEffect(MobEffects.SPEED);
+					hadstrength = player.hasEffect(MobEffects.STRENGTH);
+					hadtrial_omen = player.hasEffect(MobEffects.TRIAL_OMEN);
+					hadwater_breathing = player.hasEffect(MobEffects.WATER_BREATHING);
+					hadweakness = player.hasEffect(MobEffects.WEAKNESS);
+					hadweaving = player.hasEffect(MobEffects.WEAVING);
+					hadwind_charge = player.hasEffect(MobEffects.WIND_CHARGED);
+					hadwither = player.hasEffect(MobEffects.WITHER);
+					hadfire = player.isOnFire();
+					hadwater = player.isInWater();
+					hadlava = player.isInLava();
+					ResourceKey<Level> dimension = player.level().dimension();
+					hadoverworld = dimension == Level.OVERWORLD;
+					hadnether = dimension == Level.NETHER;
+					hadend = dimension == Level.END;
+				}
 			}
 
 			while (OPEN_CONFIG_KEY.consumeClick()) {

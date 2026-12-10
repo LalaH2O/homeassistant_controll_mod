@@ -4,6 +4,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -16,10 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-
-import net.minecraft.tags.FluidTags;
-
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 public class HomeassistantControllClient implements ClientModInitializer {
@@ -28,54 +29,76 @@ public class HomeassistantControllClient implements ClientModInitializer {
 	private static int lastLight = -3;
 	private static String lastLightTarget = "";
 	private static int flashPrevention = -3;
-
-	private static boolean hadabsorption = false; 
-	private static boolean hadunluck = false; 
-	private static boolean hadbad_omen = false; 
-	private static boolean hadblindness = false; 
-	private static boolean hadbreath_of_the_nautilus = false; 
-	private static boolean hadconduit_power = false; 
-	private static boolean haddarkness = false; 
-	private static boolean haddolphins_grace = false; 
-	private static boolean hadfire_resistance = false; 
-	private static boolean hadfreezing = false; 
-	private static boolean hadglowing = false; 
-	private static boolean hadhaste = false; 
-	private static boolean hadhealth_boost = false; 
-	private static boolean hadhero_of_the_village = false; 
-	private static boolean hadhunger = false; 
-	private static boolean hadinfested = false; 
-	private static boolean hadinstant_damage = false; 
-	private static boolean hadinstant_health = false; 
-	private static boolean hadinvisibility = false; 
-	private static boolean hadjump_boost = false; 
-	private static boolean hadlevitation = false; 
-	private static boolean hadluck = false; 
-	private static boolean hadmining_fatigue = false; 
-	private static boolean hadnausea = false; 
-	private static boolean hadnight_vision = false; 
-	private static boolean hadoozing = false; 
-	private static boolean hadpoison = false; 
-	private static boolean hadraid_omen = false; 
-	private static boolean hadregeneration = false; 
-	private static boolean hadresistance = false; 
-	private static boolean hadsaturation = false; 
-	private static boolean hadslow_falling = false; 
-	private static boolean hadspeed = false; 
-	private static boolean hadstrength = false; 
-	private static boolean hadtrial_omen = false; 
-	private static boolean hadwater_breathing = false; 
-	private static boolean hadweakness = false; 
-	private static boolean hadweaving = false; 
-	private static boolean hadwind_charge = false; 
-	private static boolean hadwither = false; 
-	private static boolean hadfire = false;
-	private static boolean hadwater = false;
-	private static boolean hadlava = false;
-	private static boolean hadnether = false;
-	private static boolean hadoverworld = false;
-	private static boolean hadend = false;
+	private static final Map<String, Boolean> previousTriggerStates = new HashMap<>();
 	private static boolean stateInitialized = false;
+
+	private static final List<StateTrigger> EFFECT_TRIGGERS = List.of(
+			new StateTrigger("absorption", player -> player.hasEffect(MobEffects.ABSORPTION), config -> config.getScript("absorption"), config -> config.getScript("endabsorption")),
+			new StateTrigger("unluck", player -> player.hasEffect(MobEffects.UNLUCK), config -> config.getScript("unluck"), config -> config.getScript("endunluck")),
+			new StateTrigger("bad_omen", player -> player.hasEffect(MobEffects.BAD_OMEN), config -> config.getScript("bad_omen"), config -> config.getScript("endbad_omen")),
+			new StateTrigger("blindness", player -> player.hasEffect(MobEffects.BLINDNESS), config -> config.getScript("blindness"), config -> config.getScript("endblindness")),
+			new StateTrigger("breath_of_the_nautilus", player -> player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS), config -> config.getScript("breath_of_the_nautilus"), config -> config.getScript("endbreath_of_the_nautilus")),
+			new StateTrigger("conduit_power", player -> player.hasEffect(MobEffects.CONDUIT_POWER), config -> config.getScript("conduit_power"), config -> config.getScript("endconduit_power")),
+			new StateTrigger("darkness", player -> player.hasEffect(MobEffects.DARKNESS), config -> config.getScript("darkness"), config -> config.getScript("enddarkness")),
+			new StateTrigger("dolphins_grace", player -> player.hasEffect(MobEffects.DOLPHINS_GRACE), config -> config.getScript("dolphins_grace"), config -> config.getScript("enddolphins_grace")),
+			new StateTrigger("fire_resistance", player -> player.hasEffect(MobEffects.FIRE_RESISTANCE), config -> config.getScript("fire_resistance"), config -> config.getScript("endfire_resistance")),
+			new StateTrigger("freezing", player -> player.getTicksFrozen() > 0, config -> config.getScript("freezing"), config -> config.getScript("endfreezing")),
+			new StateTrigger("glowing", player -> player.hasEffect(MobEffects.GLOWING), config -> config.getScript("glowing"), config -> config.getScript("endglowing")),
+			new StateTrigger("haste", player -> player.hasEffect(MobEffects.HASTE), config -> config.getScript("haste"), config -> config.getScript("endhaste")),
+			new StateTrigger("health_boost", player -> player.hasEffect(MobEffects.HEALTH_BOOST), config -> config.getScript("health_boost"), config -> config.getScript("endhealth_boost")),
+			new StateTrigger("hero_of_the_village", player -> player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE), config -> config.getScript("hero_of_the_village"), config -> config.getScript("endhero_of_the_village")),
+			new StateTrigger("hunger", player -> player.hasEffect(MobEffects.HUNGER), config -> config.getScript("hunger"), config -> config.getScript("endhunger")),
+			new StateTrigger("infested", player -> player.hasEffect(MobEffects.INFESTED), config -> config.getScript("infested"), config -> config.getScript("endinfested")),
+			new StateTrigger("instant_damage", player -> player.hasEffect(MobEffects.INSTANT_DAMAGE), config -> config.getScript("instant_damage"), config -> config.getScript("endinstant_damage")),
+			new StateTrigger("instant_health", player -> player.hasEffect(MobEffects.INSTANT_HEALTH), config -> config.getScript("instant_health"), config -> config.getScript("endinstant_health")),
+			new StateTrigger("invisibility", player -> player.hasEffect(MobEffects.INVISIBILITY), config -> config.getScript("invisibility"), config -> config.getScript("endinvisibility")),
+			new StateTrigger("jump_boost", player -> player.hasEffect(MobEffects.JUMP_BOOST), config -> config.getScript("jump_boost"), config -> config.getScript("endjump_boost")),
+			new StateTrigger("levitation", player -> player.hasEffect(MobEffects.LEVITATION), config -> config.getScript("levitation"), config -> config.getScript("endlevitation")),
+			new StateTrigger("luck", player -> player.hasEffect(MobEffects.LUCK), config -> config.getScript("luck"), config -> config.getScript("endluck")),
+			new StateTrigger("mining_fatigue", player -> player.hasEffect(MobEffects.MINING_FATIGUE), config -> config.getScript("mining_fatigue"), config -> config.getScript("endmining_fatigue")),
+			new StateTrigger("nausea", player -> player.hasEffect(MobEffects.NAUSEA), config -> config.getScript("nausea"), config -> config.getScript("endnausea")),
+			new StateTrigger("night_vision", player -> player.hasEffect(MobEffects.NIGHT_VISION), config -> config.getScript("night_vision"), config -> config.getScript("endnight_vision")),
+			new StateTrigger("oozing", player -> player.hasEffect(MobEffects.OOZING), config -> config.getScript("oozing"), config -> config.getScript("endoozing")),
+			new StateTrigger("poison", player -> player.hasEffect(MobEffects.POISON), config -> config.getScript("poison"), config -> config.getScript("endpoison")),
+			new StateTrigger("raid_omen", player -> player.hasEffect(MobEffects.RAID_OMEN), config -> config.getScript("raid_omen"), config -> config.getScript("endraid_omen")),
+			new StateTrigger("regeneration", player -> player.hasEffect(MobEffects.REGENERATION), config -> config.getScript("regeneration"), config -> config.getScript("endregeneration")),
+			new StateTrigger("resistance", player -> player.hasEffect(MobEffects.RESISTANCE), config -> config.getScript("resistance"), config -> config.getScript("endresistance")),
+			new StateTrigger("saturation", player -> player.hasEffect(MobEffects.SATURATION), config -> config.getScript("saturation"), config -> config.getScript("endsaturation")),
+			new StateTrigger("slow_falling", player -> player.hasEffect(MobEffects.SLOW_FALLING), config -> config.getScript("slow_falling"), config -> config.getScript("endslow_falling")),
+			new StateTrigger("speed", player -> player.hasEffect(MobEffects.SPEED), config -> config.getScript("speed"), config -> config.getScript("endspeed")),
+			new StateTrigger("strength", player -> player.hasEffect(MobEffects.STRENGTH), config -> config.getScript("strength"), config -> config.getScript("endstrength")),
+			new StateTrigger("trial_omen", player -> player.hasEffect(MobEffects.TRIAL_OMEN), config -> config.getScript("trial_omen"), config -> config.getScript("endtrial_omen")),
+			new StateTrigger("water_breathing", player -> player.hasEffect(MobEffects.WATER_BREATHING), config -> config.getScript("water_breathing"), config -> config.getScript("endwater_breathing")),
+			new StateTrigger("weakness", player -> player.hasEffect(MobEffects.WEAKNESS), config -> config.getScript("weakness"), config -> config.getScript("endweakness")),
+			new StateTrigger("weaving", player -> player.hasEffect(MobEffects.WEAVING), config -> config.getScript("weaving"), config -> config.getScript("endweaving")),
+			new StateTrigger("wind_charge", player -> player.hasEffect(MobEffects.WIND_CHARGED), config -> config.getScript("wind_charge"), config -> config.getScript("endwind_charge")),
+			new StateTrigger("wither", player -> player.hasEffect(MobEffects.WITHER), config -> config.getScript("wither"), config -> config.getScript("endwither"))
+	);
+
+	private static final List<StateTrigger> ENVIRONMENT_TRIGGERS = List.of(
+			new StateTrigger("fire", Player::isOnFire, config -> config.getScript("fire"), config -> config.getScript("endfire")),
+			new StateTrigger("water", Player::isInWater, config -> config.getScript("water"), config -> config.getScript("endwater")),
+			new StateTrigger("lava", Player::isInLava, config -> config.getScript("lava"), config -> config.getScript("endlava"))
+	);
+
+	private static final List<StateTrigger> DIMENSION_TRIGGERS = List.of(
+			new StateTrigger("overworld", player -> player.level().dimension() == Level.OVERWORLD, config -> config.getScript("enterOverWorld"), config -> config.getScript("exitOverWorld")),
+			new StateTrigger("nether", player -> player.level().dimension() == Level.NETHER, config -> config.getScript("enterNether"), config -> config.getScript("exitNether")),
+			new StateTrigger("end", player -> player.level().dimension() == Level.END, config -> config.getScript("enterEnd"), config -> config.getScript("exitEnd"))
+	);
+
+	private static final List<List<StateTrigger>> TRIGGER_GROUPS = List.of(
+			EFFECT_TRIGGERS,
+			ENVIRONMENT_TRIGGERS,
+			DIMENSION_TRIGGERS
+	);
+
+	private record StateTrigger(
+			String id,
+			Predicate<Player> isActive,
+			Function<ModConfig, String> startScript,
+			Function<ModConfig, String> endScript
+	) {}
 
 	private static final KeyMapping OPEN_CONFIG_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.homeassistant-controll.open_config",
@@ -109,53 +132,11 @@ public class HomeassistantControllClient implements ClientModInitializer {
 
 				if (!stateInitialized) {
 					stateInitialized = true;
-					hadabsorption = player.hasEffect(MobEffects.ABSORPTION);
-					hadunluck = player.hasEffect(MobEffects.UNLUCK);
-					hadbad_omen = player.hasEffect(MobEffects.BAD_OMEN);
-					hadblindness = player.hasEffect(MobEffects.BLINDNESS);
-					hadbreath_of_the_nautilus = player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
-					hadconduit_power = player.hasEffect(MobEffects.CONDUIT_POWER);
-					haddarkness = player.hasEffect(MobEffects.DARKNESS);
-					haddolphins_grace = player.hasEffect(MobEffects.DOLPHINS_GRACE);
-					hadfire_resistance = player.hasEffect(MobEffects.FIRE_RESISTANCE);
-					hadfreezing = player.getTicksFrozen() > 0;
-					hadglowing = player.hasEffect(MobEffects.GLOWING);
-					hadhaste = player.hasEffect(MobEffects.HASTE);
-					hadhealth_boost = player.hasEffect(MobEffects.HEALTH_BOOST);
-					hadhero_of_the_village = player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE);
-					hadhunger = player.hasEffect(MobEffects.HUNGER);
-					hadinfested = player.hasEffect(MobEffects.INFESTED);
-					hadinstant_damage = player.hasEffect(MobEffects.INSTANT_DAMAGE);
-					hadinstant_health = player.hasEffect(MobEffects.INSTANT_HEALTH);
-					hadinvisibility = player.hasEffect(MobEffects.INVISIBILITY);
-					hadjump_boost = player.hasEffect(MobEffects.JUMP_BOOST);
-					hadlevitation = player.hasEffect(MobEffects.LEVITATION);
-					hadluck = player.hasEffect(MobEffects.LUCK);
-					hadmining_fatigue = player.hasEffect(MobEffects.MINING_FATIGUE);
-					hadnausea = player.hasEffect(MobEffects.NAUSEA);
-					hadnight_vision = player.hasEffect(MobEffects.NIGHT_VISION);
-					hadoozing = player.hasEffect(MobEffects.OOZING);
-					hadpoison = player.hasEffect(MobEffects.POISON);
-					hadraid_omen = player.hasEffect(MobEffects.RAID_OMEN);
-					hadregeneration = player.hasEffect(MobEffects.REGENERATION);
-					hadresistance = player.hasEffect(MobEffects.RESISTANCE);
-					hadsaturation = player.hasEffect(MobEffects.SATURATION);
-					hadslow_falling = player.hasEffect(MobEffects.SLOW_FALLING);
-					hadspeed = player.hasEffect(MobEffects.SPEED);
-					hadstrength = player.hasEffect(MobEffects.STRENGTH);
-					hadtrial_omen = player.hasEffect(MobEffects.TRIAL_OMEN);
-					hadwater_breathing = player.hasEffect(MobEffects.WATER_BREATHING);
-					hadweakness = player.hasEffect(MobEffects.WEAKNESS);
-					hadweaving = player.hasEffect(MobEffects.WEAVING);
-					hadwind_charge = player.hasEffect(MobEffects.WIND_CHARGED);
-					hadwither = player.hasEffect(MobEffects.WITHER);
-					hadfire = player.isOnFire();
-					hadwater = player.isInWater();
-					hadlava = player.isInLava();
-					ResourceKey<Level> dimension = player.level().dimension();
-					hadoverworld = dimension == Level.OVERWORLD;
-					hadnether = dimension == Level.NETHER;
-					hadend = dimension == Level.END;
+					for (List<StateTrigger> triggers : TRIGGER_GROUPS) {
+						for (StateTrigger trigger : triggers) {
+							previousTriggerStates.put(trigger.id(), trigger.isActive().test(player));
+						}
+					}
 				}
 			}
 
@@ -189,152 +170,46 @@ public class HomeassistantControllClient implements ClientModInitializer {
 			}
 
 			if (config.isMasterSwitchEnabled() && player != null) {
-				if (player.hasEffect(MobEffects.ABSORPTION) && !hadabsorption) {hadabsorption = true; triggerHomeAssistantScript(config.getabsorptionScript());}
-				if (player.hasEffect(MobEffects.UNLUCK) && !hadunluck) {hadunluck = true; triggerHomeAssistantScript(config.getunluckScript());}
-				if (player.hasEffect(MobEffects.BAD_OMEN) && !hadbad_omen) {hadbad_omen = true; triggerHomeAssistantScript(config.getbad_omenScript());}
-				if (player.hasEffect(MobEffects.BLINDNESS) && !hadblindness) {hadblindness = true; triggerHomeAssistantScript(config.getblindnessScript());}
-				if (player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS) && !hadbreath_of_the_nautilus) {hadbreath_of_the_nautilus = true; triggerHomeAssistantScript(config.getbreath_of_the_nautilusScript());}
-				if (player.hasEffect(MobEffects.CONDUIT_POWER) && !hadconduit_power) {hadconduit_power = true; triggerHomeAssistantScript(config.getconduit_powerScript());}
-				if (player.hasEffect(MobEffects.DARKNESS) && !haddarkness) {haddarkness = true; triggerHomeAssistantScript(config.getdarknessScript());}
-				if (player.hasEffect(MobEffects.DOLPHINS_GRACE) && !haddolphins_grace) {haddolphins_grace = true; triggerHomeAssistantScript(config.getdolphins_graceScript());}
-				if (player.hasEffect(MobEffects.FIRE_RESISTANCE) && !hadfire_resistance) {hadfire_resistance = true; triggerHomeAssistantScript(config.getfire_resistanceScript());}
-				if ((player.getTicksFrozen() > 0) && !hadfreezing) {hadfreezing = true; triggerHomeAssistantScript(config.getfreezingScript());}
-				if (player.hasEffect(MobEffects.GLOWING) && !hadglowing) {hadglowing = true; triggerHomeAssistantScript(config.getglowingScript());}
-				if (player.hasEffect(MobEffects.HASTE) && !hadhaste) {hadhaste = true; triggerHomeAssistantScript(config.gethasteScript());}
-				if (player.hasEffect(MobEffects.HEALTH_BOOST) && !hadhealth_boost) {hadhealth_boost = true; triggerHomeAssistantScript(config.gethealth_boostScript());}
-				if (player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE) && !hadhero_of_the_village) {hadhero_of_the_village = true; triggerHomeAssistantScript(config.gethero_of_the_villageScript());}
-				if (player.hasEffect(MobEffects.HUNGER) && !hadhunger) {hadhunger = true; triggerHomeAssistantScript(config.gethungerScript());}
-				if (player.hasEffect(MobEffects.INFESTED) && !hadinfested) {hadinfested = true; triggerHomeAssistantScript(config.getinfestedScript());}
-				if (player.hasEffect(MobEffects.INSTANT_DAMAGE) && !hadinstant_damage) {hadinstant_damage = true; triggerHomeAssistantScript(config.getinstant_damageScript());}
-				if (player.hasEffect(MobEffects.INSTANT_HEALTH) && !hadinstant_health) {hadinstant_health = true; triggerHomeAssistantScript(config.getinstant_healthScript());}
-				if (player.hasEffect(MobEffects.INVISIBILITY) && !hadinvisibility) {hadinvisibility = true; triggerHomeAssistantScript(config.getinvisibilityScript());}
-				if (player.hasEffect(MobEffects.JUMP_BOOST) && !hadjump_boost) {hadjump_boost = true; triggerHomeAssistantScript(config.getjump_boostScript());}
-				if (player.hasEffect(MobEffects.LEVITATION) && !hadlevitation) {hadlevitation = true; triggerHomeAssistantScript(config.getlevitationScript());}
-				if (player.hasEffect(MobEffects.LUCK) && !hadluck) {hadluck = true; triggerHomeAssistantScript(config.getluckScript());}
-				if (player.hasEffect(MobEffects.MINING_FATIGUE) && !hadmining_fatigue) {hadmining_fatigue = true; triggerHomeAssistantScript(config.getmining_fatigueScript());}
-				if (player.hasEffect(MobEffects.NAUSEA) && !hadnausea) {hadnausea = true; triggerHomeAssistantScript(config.getnauseaScript());}
-				if (player.hasEffect(MobEffects.NIGHT_VISION) && !hadnight_vision) {hadnight_vision = true; triggerHomeAssistantScript(config.getnight_visionScript());}
-				if (player.hasEffect(MobEffects.OOZING) && !hadoozing) {hadoozing = true; triggerHomeAssistantScript(config.getoozingScript());}
-				if (player.hasEffect(MobEffects.POISON) && !hadpoison) {hadpoison = true; triggerHomeAssistantScript(config.getpoisonScript());}
-				if (player.hasEffect(MobEffects.RAID_OMEN) && !hadraid_omen) {hadraid_omen = true; triggerHomeAssistantScript(config.getraid_omenScript());}
-				if (player.hasEffect(MobEffects.REGENERATION) && !hadregeneration) {hadregeneration = true; triggerHomeAssistantScript(config.getregenerationScript());}
-				if (player.hasEffect(MobEffects.RESISTANCE) && !hadresistance) {hadresistance = true; triggerHomeAssistantScript(config.getresistanceScript());}
-				if (player.hasEffect(MobEffects.SATURATION) && !hadsaturation) {hadsaturation = true; triggerHomeAssistantScript(config.getsaturationScript());}
-				if (player.hasEffect(MobEffects.SLOW_FALLING) && !hadslow_falling) {hadslow_falling = true; triggerHomeAssistantScript(config.getslow_fallingScript());}
-				if (player.hasEffect(MobEffects.SPEED) && !hadspeed) {hadspeed = true; triggerHomeAssistantScript(config.getspeedScript());}
-				if (player.hasEffect(MobEffects.STRENGTH) && !hadstrength) {hadstrength = true; triggerHomeAssistantScript(config.getstrengthScript());}
-				if (player.hasEffect(MobEffects.TRIAL_OMEN) && !hadtrial_omen) {hadtrial_omen = true; triggerHomeAssistantScript(config.gettrial_omenScript());}
-				if (player.hasEffect(MobEffects.WATER_BREATHING) && !hadwater_breathing) {hadwater_breathing = true; triggerHomeAssistantScript(config.getwater_breathingScript());}
-				if (player.hasEffect(MobEffects.WEAKNESS) && !hadweakness) {hadweakness = true; triggerHomeAssistantScript(config.getweaknessScript());}
-				if (player.hasEffect(MobEffects.WEAVING) && !hadweaving) {hadweaving = true; triggerHomeAssistantScript(config.getweavingScript());}
-				if (player.hasEffect(MobEffects.WIND_CHARGED) && !hadwind_charge) {hadwind_charge = true; triggerHomeAssistantScript(config.getwind_chargeScript());}
-				if (player.hasEffect(MobEffects.WITHER) && !hadwither) {hadwither = true; triggerHomeAssistantScript(config.getwitherScript());}
+				processTriggerStarts(EFFECT_TRIGGERS, player, config);
+				processTriggerEnds(EFFECT_TRIGGERS, player, config);
 
-				if (hadabsorption && !player.hasEffect(MobEffects.ABSORPTION)) {hadabsorption = false; triggerHomeAssistantScript(config.getendabsorptionScript());}
-				if (hadunluck && !player.hasEffect(MobEffects.UNLUCK)) {hadunluck = false; triggerHomeAssistantScript(config.getendunluckScript());}
-				if (hadbad_omen && !player.hasEffect(MobEffects.BAD_OMEN)) {hadbad_omen = false; triggerHomeAssistantScript(config.getendbad_omenScript());}
-				if (hadblindness && !player.hasEffect(MobEffects.BLINDNESS)) {hadblindness = false; triggerHomeAssistantScript(config.getendblindnessScript());}
-				if (hadbreath_of_the_nautilus && !player.hasEffect(MobEffects.BREATH_OF_THE_NAUTILUS)) {hadbreath_of_the_nautilus = false; triggerHomeAssistantScript(config.getendbreath_of_the_nautilusScript());}
-				if (hadconduit_power && !player.hasEffect(MobEffects.CONDUIT_POWER)) {hadconduit_power = false; triggerHomeAssistantScript(config.getendconduit_powerScript());}
-				if (haddarkness && !player.hasEffect(MobEffects.DARKNESS)) {haddarkness = false; triggerHomeAssistantScript(config.getenddarknessScript());}
-				if (haddolphins_grace && !player.hasEffect(MobEffects.DOLPHINS_GRACE)) {haddolphins_grace = false; triggerHomeAssistantScript(config.getenddolphins_graceScript());}
-				if (hadfire_resistance && !player.hasEffect(MobEffects.FIRE_RESISTANCE)) {hadfire_resistance = false; triggerHomeAssistantScript(config.getendfire_resistanceScript());}
-				if (hadfreezing && !(player.getTicksFrozen() > 0)) {hadfreezing = false; triggerHomeAssistantScript(config.getendfreezingScript());}
-				if (hadglowing && !player.hasEffect(MobEffects.GLOWING)) {hadglowing = false; triggerHomeAssistantScript(config.getendglowingScript());}
-				if (hadhaste && !player.hasEffect(MobEffects.HASTE)) {hadhaste = false; triggerHomeAssistantScript(config.getendhasteScript());}
-				if (hadhealth_boost && !player.hasEffect(MobEffects.HEALTH_BOOST)) {hadhealth_boost = false; triggerHomeAssistantScript(config.getendhealth_boostScript());}
-				if (hadhero_of_the_village && !player.hasEffect(MobEffects.HERO_OF_THE_VILLAGE)) {hadhero_of_the_village = false; triggerHomeAssistantScript(config.getendhero_of_the_villageScript());}
-				if (hadhunger && !player.hasEffect(MobEffects.HUNGER)) {hadhunger = false; triggerHomeAssistantScript(config.getendhungerScript());}
-				if (hadinfested && !player.hasEffect(MobEffects.INFESTED)) {hadinfested = false; triggerHomeAssistantScript(config.getendinfestedScript());}
-				if (hadinstant_damage && !player.hasEffect(MobEffects.INSTANT_DAMAGE)) {hadinstant_damage = false; triggerHomeAssistantScript(config.getendinstant_damageScript());}
-				if (hadinstant_health && !player.hasEffect(MobEffects.INSTANT_HEALTH)) {hadinstant_health = false; triggerHomeAssistantScript(config.getendinstant_healthScript());}
-				if (hadinvisibility && !player.hasEffect(MobEffects.INVISIBILITY)) {hadinvisibility = false; triggerHomeAssistantScript(config.getendinvisibilityScript());}
-				if (hadjump_boost && !player.hasEffect(MobEffects.JUMP_BOOST)) {hadjump_boost = false; triggerHomeAssistantScript(config.getendjump_boostScript());}
-				if (hadlevitation && !player.hasEffect(MobEffects.LEVITATION)) {hadlevitation = false; triggerHomeAssistantScript(config.getendlevitationScript());}
-				if (hadluck && !player.hasEffect(MobEffects.LUCK)) {hadluck = false; triggerHomeAssistantScript(config.getendluckScript());}
-				if (hadmining_fatigue && !player.hasEffect(MobEffects.MINING_FATIGUE)) {hadmining_fatigue = false; triggerHomeAssistantScript(config.getendmining_fatigueScript());}
-				if (hadnausea && !player.hasEffect(MobEffects.NAUSEA)) {hadnausea = false; triggerHomeAssistantScript(config.getendnauseaScript());}
-				if (hadnight_vision && !player.hasEffect(MobEffects.NIGHT_VISION)) {hadnight_vision = false; triggerHomeAssistantScript(config.getendnight_visionScript());}
-				if (hadoozing && !player.hasEffect(MobEffects.OOZING)) {hadoozing = false; triggerHomeAssistantScript(config.getendoozingScript());}
-				if (hadpoison && !player.hasEffect(MobEffects.POISON)) {hadpoison = false; triggerHomeAssistantScript(config.getendpoisonScript());}
-				if (hadraid_omen && !player.hasEffect(MobEffects.RAID_OMEN)) {hadraid_omen = false; triggerHomeAssistantScript(config.getendraid_omenScript());}
-				if (hadregeneration && !player.hasEffect(MobEffects.REGENERATION)) {hadregeneration = false; triggerHomeAssistantScript(config.getendregenerationScript());}
-				if (hadresistance && !player.hasEffect(MobEffects.RESISTANCE)) {hadresistance = false; triggerHomeAssistantScript(config.getendresistanceScript());}
-				if (hadsaturation && !player.hasEffect(MobEffects.SATURATION)) {hadsaturation = false; triggerHomeAssistantScript(config.getendsaturationScript());}
-				if (hadslow_falling && !player.hasEffect(MobEffects.SLOW_FALLING)) {hadslow_falling = false; triggerHomeAssistantScript(config.getendslow_fallingScript());}
-				if (hadspeed && !player.hasEffect(MobEffects.SPEED)) {hadspeed = false; triggerHomeAssistantScript(config.getendspeedScript());}
-				if (hadstrength && !player.hasEffect(MobEffects.STRENGTH)) {hadstrength = false; triggerHomeAssistantScript(config.getendstrengthScript());}
-				if (hadtrial_omen && !player.hasEffect(MobEffects.TRIAL_OMEN)) {hadtrial_omen = false; triggerHomeAssistantScript(config.getendtrial_omenScript());}
-				if (hadwater_breathing && !player.hasEffect(MobEffects.WATER_BREATHING)) {hadwater_breathing = false; triggerHomeAssistantScript(config.getendwater_breathingScript());}
-				if (hadweakness && !player.hasEffect(MobEffects.WEAKNESS)) {hadweakness = false; triggerHomeAssistantScript(config.getendweaknessScript());}
-				if (hadweaving && !player.hasEffect(MobEffects.WEAVING)) {hadweaving = false; triggerHomeAssistantScript(config.getendweavingScript());}
-				if (hadwind_charge && !player.hasEffect(MobEffects.WIND_CHARGED)) {hadwind_charge = false; triggerHomeAssistantScript(config.getendwind_chargeScript());}
-				if (hadwither && !player.hasEffect(MobEffects.WITHER)) {hadwither = false; triggerHomeAssistantScript(config.getendwitherScript());}
-
-				if (player.isOnFire() && !hadfire) {
-					hadfire = true;
-					triggerHomeAssistantScript(config.getfireScript());
-				}
-				
-				if (hadfire && !player.isOnFire()) {
-					hadfire = false;
-					triggerHomeAssistantScript(config.getendfireScript());
+				for (StateTrigger trigger : ENVIRONMENT_TRIGGERS) {
+					processTrigger(trigger, player, config);
 				}
 
-				if (player.isInWater() && !hadwater) {
-					hadwater = true;
-					triggerHomeAssistantScript(config.getwaterScript());
-				}
-
-				if (hadwater && !player.isInWater()) {
-					hadwater = false;
-					triggerHomeAssistantScript(config.getendwaterScript());
-				}
-
-				if (player.isInLava() && !hadlava) {
-					hadlava = true;
-					triggerHomeAssistantScript(config.getlavaScript());
-				}
-
-				if (hadlava && !player.isInLava()) {
-					hadlava = false;
-					triggerHomeAssistantScript(config.getendlavaScript());
-				}
-
-				ResourceKey<Level> dimension = player.level().dimension();
-
-				if (dimension == Level.OVERWORLD && !hadoverworld) {
-				    hadoverworld = true;
-					triggerHomeAssistantScript(config.getenterOverWorldScript());
-				} 
-				
-				if (dimension == Level.NETHER && !hadnether) {
-				    hadnether = true;
-					triggerHomeAssistantScript(config.getenterNetherScript());
-				}  
-				
-				if (dimension == Level.END && !hadend) {
-				    hadend = true;
-					triggerHomeAssistantScript(config.getenterEndScript());
-				}
-
-				if (! (dimension == Level.OVERWORLD) && hadoverworld) {
-				    hadoverworld = false;
-					triggerHomeAssistantScript(config.getexitOverWorldScript());
-				} 
-				
-				if (! (dimension == Level.NETHER) && hadnether) {
-				    hadnether = false;
-					triggerHomeAssistantScript(config.getexitNetherScript());
-				}  
-				
-				if (!(dimension == Level.END) && hadend) {
-				    hadend = false;
-					triggerHomeAssistantScript(config.getexitEndScript());
-				}
+				processTriggerStarts(DIMENSION_TRIGGERS, player, config);
+				processTriggerEnds(DIMENSION_TRIGGERS, player, config);
 			}
 
 		});
+	}
+
+	private static void processTriggerStarts(List<StateTrigger> triggers, Player player, ModConfig config) {
+		for (StateTrigger trigger : triggers) {
+			if (trigger.isActive().test(player) && !previousTriggerStates.getOrDefault(trigger.id(), false)) {
+				previousTriggerStates.put(trigger.id(), true);
+				triggerHomeAssistantScript(trigger.startScript().apply(config));
+			}
+		}
+	}
+
+	private static void processTriggerEnds(List<StateTrigger> triggers, Player player, ModConfig config) {
+		for (StateTrigger trigger : triggers) {
+			if (!trigger.isActive().test(player) && previousTriggerStates.getOrDefault(trigger.id(), false)) {
+				previousTriggerStates.put(trigger.id(), false);
+				triggerHomeAssistantScript(trigger.endScript().apply(config));
+			}
+		}
+	}
+
+	private static void processTrigger(StateTrigger trigger, Player player, ModConfig config) {
+		boolean isActive = trigger.isActive().test(player);
+		boolean wasActive = previousTriggerStates.getOrDefault(trigger.id(), false);
+		if (isActive != wasActive) {
+			previousTriggerStates.put(trigger.id(), isActive);
+			Function<ModConfig, String> script = isActive ? trigger.startScript() : trigger.endScript();
+			triggerHomeAssistantScript(script.apply(config));
+		}
 	}
 
 	private static void triggerHomeAssistantScript(String scriptId) {

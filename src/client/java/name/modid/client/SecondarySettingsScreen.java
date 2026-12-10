@@ -6,109 +6,69 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class SecondarySettingsScreen extends Screen {
+	private static final List<List<ScriptField>> SCRIPT_FIELDS = List.of(
+			List.of(
+					new ScriptField("absorption", "absorption", "endabsorption"),
+					new ScriptField("unluck", "unluck", "endunluck"),
+					new ScriptField("bad_omen", "bad_omen", "endbad_omen"),
+					new ScriptField("blindness", "blindness", "endblindness"),
+					new ScriptField("breath_of_the_nautilus", "breath_of_the_nautilus", "endbreath_of_the_nautilus"),
+					new ScriptField("conduit_power", "conduit_power", "endconduit_power"),
+					new ScriptField("darkness", "darkness", "enddarkness"),
+					new ScriptField("dolphins_grace", "dolphins_grace", "enddolphins_grace"),
+					new ScriptField("fire_resistance", "fire_resistance", "endfire_resistance"),
+					new ScriptField("freezing", "freezing", "endfreezing"),
+					new ScriptField("glowing", "glowing", "endglowing"),
+					new ScriptField("haste", "haste", "endhaste"),
+					new ScriptField("health_boost", "health_boost", "endhealth_boost"),
+					new ScriptField("hero_of_the_village", "hero_of_the_village", "endhero_of_the_village"),
+					new ScriptField("hunger", "hunger", "endhunger"),
+					new ScriptField("infested", "infested", "endinfested"),
+					new ScriptField("instant_damage", "instant_damage", "endinstant_damage"),
+					new ScriptField("instant_health", "instant_health", "endinstant_health"),
+					new ScriptField("invisibility", "invisibility", "endinvisibility"),
+					new ScriptField("jump_boost", "jump_boost", "endjump_boost"),
+					new ScriptField("fire", "fire", "endfire"),
+					new ScriptField("water", "water", "endwater"),
+					new ScriptField("overworld", "enterOverWorld", "exitOverWorld")
+			),
+			List.of(
+					new ScriptField("levitation", "levitation", "endlevitation"),
+					new ScriptField("luck", "luck", "endluck"),
+					new ScriptField("mining_fatigue", "mining_fatigue", "endmining_fatigue"),
+					new ScriptField("nausea", "nausea", "endnausea"),
+					new ScriptField("night_vision", "night_vision", "endnight_vision"),
+					new ScriptField("oozing", "oozing", "endoozing"),
+					new ScriptField("poison", "poison", "endpoison"),
+					new ScriptField("raid_omen", "raid_omen", "endraid_omen"),
+					new ScriptField("regeneration", "regeneration", "endregeneration"),
+					new ScriptField("resistance", "resistance", "endresistance"),
+					new ScriptField("saturation", "saturation", "endsaturation"),
+					new ScriptField("slow_falling", "slow_falling", "endslow_falling"),
+					new ScriptField("speed", "speed", "endspeed"),
+					new ScriptField("strength", "strength", "endstrength"),
+					new ScriptField("trial_omen", "trial_omen", "endtrial_omen"),
+					new ScriptField("water_breathing", "water_breathing", "endwater_breathing"),
+					new ScriptField("weakness", "weakness", "endweakness"),
+					new ScriptField("weaving", "weaving", "endweaving"),
+					new ScriptField("wind_charge", "wind_charge", "endwind_charge"),
+					new ScriptField("wither", "wither", "endwither"),
+					new ScriptField("lava", "lava", "endlava"),
+					new ScriptField("nether", "enterNether", "exitNether"),
+					new ScriptField("end", "enterEnd", "exitEnd")
+			)
+	);
+
+	private record ScriptField(String label, String startKey, String endKey) {}
+
 	private final Screen parent;
+	private final Map<String, EditBox> scriptFields = new LinkedHashMap<>();
 	private final Map<EditBox, Integer> fieldBaseY = new LinkedHashMap<>();
 	private int scrollOffset;
-
-	private EditBox absorptionScript;
-	private EditBox unluckScript;
-	private EditBox bad_omenScript;
-	private EditBox blindnessScript;
-	private EditBox breath_of_the_nautilusScript;
-	private EditBox conduit_powerScript;
-	private EditBox darknessScript;
-	private EditBox dolphins_graceScript;
-	private EditBox fire_resistanceScript;
-	private EditBox freezingScript;
-	private EditBox glowingScript;
-	private EditBox hasteScript;
-	private EditBox health_boostScript;
-	private EditBox hero_of_the_villageScript;
-	private EditBox hungerScript;
-	private EditBox infestedScript;
-	private EditBox instant_damageScript;
-	private EditBox instant_healthScript;
-	private EditBox invisibilityScript;
-	private EditBox jump_boostScript;
-	private EditBox levitationScript;
-	private EditBox luckScript;
-	private EditBox mining_fatigueScript;
-	private EditBox nauseaScript;
-	private EditBox night_visionScript;
-	private EditBox oozingScript;
-	private EditBox poisonScript;
-	private EditBox raid_omenScript;
-	private EditBox regenerationScript;
-	private EditBox resistanceScript;
-	private EditBox saturationScript;
-	private EditBox slow_fallingScript;
-	private EditBox speedScript;
-	private EditBox strengthScript;
-	private EditBox trial_omenScript;
-	private EditBox water_breathingScript;
-	private EditBox weaknessScript;
-	private EditBox weavingScript;
-	private EditBox wind_chargeScript;
-	private EditBox witherScript;
-	
-	private EditBox endabsorptionScript;
-	private EditBox endunluckScript;
-	private EditBox endbad_omenScript;
-	private EditBox endblindnessScript;
-	private EditBox endbreath_of_the_nautilusScript;
-	private EditBox endconduit_powerScript;
-	private EditBox enddarknessScript;
-	private EditBox enddolphins_graceScript;
-	private EditBox endfire_resistanceScript;
-	private EditBox endfreezingScript;
-	private EditBox endglowingScript;
-	private EditBox endhasteScript;
-	private EditBox endhealth_boostScript;
-	private EditBox endhero_of_the_villageScript;
-	private EditBox endhungerScript;
-	private EditBox endinfestedScript;
-	private EditBox endinstant_damageScript;
-	private EditBox endinstant_healthScript;
-	private EditBox endinvisibilityScript;
-	private EditBox endjump_boostScript;
-	private EditBox endlevitationScript;
-	private EditBox endluckScript;
-	private EditBox endmining_fatigueScript;
-	private EditBox endnauseaScript;
-	private EditBox endnight_visionScript;
-	private EditBox endoozingScript;
-	private EditBox endpoisonScript;
-	private EditBox endraid_omenScript;
-	private EditBox endregenerationScript;
-	private EditBox endresistanceScript;
-	private EditBox endsaturationScript;
-	private EditBox endslow_fallingScript;
-	private EditBox endspeedScript;
-	private EditBox endstrengthScript;
-	private EditBox endtrial_omenScript;
-	private EditBox endwater_breathingScript;
-	private EditBox endweaknessScript;
-	private EditBox endweavingScript;
-	private EditBox endwind_chargeScript;
-	private EditBox endwitherScript;
-
-	private EditBox fireScript;
-	private EditBox endfireScript;
-	private EditBox waterScript;
-	private EditBox endwaterScript;
-	private EditBox lavaScript;
-	private EditBox endlavaScript;
-
-	private EditBox enterOverWorldScript;
-	private EditBox exitOverWorldScript;
-	private EditBox enterNetherScript;
-	private EditBox exitNetherScript;
-	private EditBox enterEndScript;
-	private EditBox exitEndScript;
-
 
 	public SecondarySettingsScreen(Screen parent) {
 		super(Component.translatable("screen.homeassistant-controll.secondary.title"));
@@ -126,101 +86,17 @@ public class SecondarySettingsScreen extends Screen {
 		int rowHeight = 40;
 
 		int[] xPositions = {startX, startX + columnWidth};
-
-		absorptionScript = createField(xPositions[0], y, fieldWidth, config.getabsorptionScript());
-		endabsorptionScript = createField(xPositions[0] + 78, y, fieldWidth, config.getendabsorptionScript());
-		unluckScript = createField(xPositions[0], y + rowHeight, fieldWidth, config.getunluckScript());
-		endunluckScript = createField(xPositions[0] + 78, y + rowHeight, fieldWidth, config.getendunluckScript());
-		bad_omenScript = createField(xPositions[0], y + rowHeight * 2, fieldWidth, config.getbad_omenScript());
-		endbad_omenScript = createField(xPositions[0] + 78, y + rowHeight * 2, fieldWidth, config.getendbad_omenScript());
-		blindnessScript = createField(xPositions[0], y + rowHeight * 3, fieldWidth, config.getblindnessScript());
-		endblindnessScript = createField(xPositions[0] + 78, y + rowHeight * 3, fieldWidth, config.getendblindnessScript());
-		breath_of_the_nautilusScript = createField(xPositions[0], y + rowHeight * 4, fieldWidth, config.getbreath_of_the_nautilusScript());
-		endbreath_of_the_nautilusScript = createField(xPositions[0] + 78, y + rowHeight * 4, fieldWidth, config.getendbreath_of_the_nautilusScript());
-		conduit_powerScript = createField(xPositions[0], y + rowHeight * 5, fieldWidth, config.getconduit_powerScript());
-		endconduit_powerScript = createField(xPositions[0] + 78, y + rowHeight * 5, fieldWidth, config.getendconduit_powerScript());
-		darknessScript = createField(xPositions[0], y + rowHeight * 6, fieldWidth, config.getdarknessScript());
-		enddarknessScript = createField(xPositions[0] + 78, y + rowHeight * 6, fieldWidth, config.getenddarknessScript());
-		dolphins_graceScript = createField(xPositions[0], y + rowHeight * 7, fieldWidth, config.getdolphins_graceScript());
-		enddolphins_graceScript = createField(xPositions[0] + 78, y + rowHeight * 7, fieldWidth, config.getenddolphins_graceScript());
-		fire_resistanceScript = createField(xPositions[0], y + rowHeight * 8, fieldWidth, config.getfire_resistanceScript());
-		endfire_resistanceScript = createField(xPositions[0] + 78, y + rowHeight * 8, fieldWidth, config.getendfire_resistanceScript());
-		freezingScript = createField(xPositions[0], y + rowHeight * 9, fieldWidth, config.getfreezingScript());
-		endfreezingScript = createField(xPositions[0] + 78, y + rowHeight * 9, fieldWidth, config.getendfreezingScript());
-		glowingScript = createField(xPositions[0], y + rowHeight * 10, fieldWidth, config.getglowingScript());
-		endglowingScript = createField(xPositions[0] + 78, y + rowHeight * 10, fieldWidth, config.getendglowingScript());
-		hasteScript = createField(xPositions[0], y + rowHeight * 11, fieldWidth, config.gethasteScript());
-		endhasteScript = createField(xPositions[0] + 78, y + rowHeight * 11, fieldWidth, config.getendhasteScript());
-		health_boostScript = createField(xPositions[0], y + rowHeight * 12, fieldWidth, config.gethealth_boostScript());
-		endhealth_boostScript = createField(xPositions[0] + 78, y + rowHeight * 12, fieldWidth, config.getendhealth_boostScript());
-		hero_of_the_villageScript = createField(xPositions[0], y + rowHeight * 13, fieldWidth, config.gethero_of_the_villageScript());
-		endhero_of_the_villageScript = createField(xPositions[0] + 78, y + rowHeight * 13, fieldWidth, config.getendhero_of_the_villageScript());
-		hungerScript = createField(xPositions[0], y + rowHeight * 14, fieldWidth, config.gethungerScript());
-		endhungerScript = createField(xPositions[0] + 78, y + rowHeight * 14, fieldWidth, config.getendhungerScript());
-		infestedScript = createField(xPositions[0], y + rowHeight * 15, fieldWidth, config.getinfestedScript());
-		endinfestedScript = createField(xPositions[0] + 78, y + rowHeight * 15, fieldWidth, config.getendinfestedScript());
-		instant_damageScript = createField(xPositions[0], y + rowHeight * 16, fieldWidth, config.getinstant_damageScript());
-		endinstant_damageScript = createField(xPositions[0] + 78, y + rowHeight * 16, fieldWidth, config.getendinstant_damageScript());
-		instant_healthScript = createField(xPositions[0], y + rowHeight * 17, fieldWidth, config.getinstant_healthScript());
-		endinstant_healthScript = createField(xPositions[0] + 78, y + rowHeight * 17, fieldWidth, config.getendinstant_healthScript());
-		invisibilityScript = createField(xPositions[0], y + rowHeight * 18, fieldWidth, config.getinvisibilityScript());
-		endinvisibilityScript = createField(xPositions[0] + 78, y + rowHeight * 18, fieldWidth, config.getendinvisibilityScript());
-		jump_boostScript = createField(xPositions[0], y + rowHeight * 19, fieldWidth, config.getjump_boostScript());
-		endjump_boostScript = createField(xPositions[0] + 78, y + rowHeight * 19, fieldWidth, config.getendjump_boostScript());
-		fireScript = createField(xPositions[0], y + rowHeight * 20, fieldWidth, config.getfireScript());
-		endfireScript = createField(xPositions[0] + 78, y + rowHeight * 20, fieldWidth, config.getendfireScript());
-		waterScript = createField(xPositions[0], y + rowHeight * 21, fieldWidth, config.getwaterScript());
-		endwaterScript = createField(xPositions[0] + 78, y + rowHeight * 21, fieldWidth, config.getendwaterScript());
-		enterOverWorldScript = createField(xPositions[0], y + rowHeight * 22, fieldWidth, config.getenterOverWorldScript());
-		exitOverWorldScript = createField(xPositions[0] + 78, y + rowHeight * 22, fieldWidth, config.getexitOverWorldScript());
-
-		levitationScript = createField(xPositions[1], y, fieldWidth, config.getlevitationScript());
-		endlevitationScript = createField(xPositions[1] + 78, y, fieldWidth, config.getendlevitationScript());
-		luckScript = createField(xPositions[1], y + rowHeight, fieldWidth, config.getluckScript());
-		endluckScript = createField(xPositions[1] + 78, y + rowHeight, fieldWidth, config.getendluckScript());
-		mining_fatigueScript = createField(xPositions[1], y + rowHeight * 2, fieldWidth, config.getmining_fatigueScript());
-		endmining_fatigueScript = createField(xPositions[1] + 78, y + rowHeight * 2, fieldWidth, config.getendmining_fatigueScript());
-		nauseaScript = createField(xPositions[1], y + rowHeight * 3, fieldWidth, config.getnauseaScript());
-		endnauseaScript = createField(xPositions[1] + 78, y + rowHeight * 3, fieldWidth, config.getendnauseaScript());
-		night_visionScript = createField(xPositions[1], y + rowHeight * 4, fieldWidth, config.getnight_visionScript());
-		endnight_visionScript = createField(xPositions[1] + 78, y + rowHeight * 4, fieldWidth, config.getendnight_visionScript());
-		oozingScript = createField(xPositions[1], y + rowHeight * 5, fieldWidth, config.getoozingScript());
-		endoozingScript = createField(xPositions[1] + 78, y + rowHeight * 5, fieldWidth, config.getendoozingScript());
-		poisonScript = createField(xPositions[1], y + rowHeight * 6, fieldWidth, config.getpoisonScript());
-		endpoisonScript = createField(xPositions[1] + 78, y + rowHeight * 6, fieldWidth, config.getendpoisonScript());
-		raid_omenScript = createField(xPositions[1], y + rowHeight * 7, fieldWidth, config.getraid_omenScript());
-		endraid_omenScript = createField(xPositions[1] + 78, y + rowHeight * 7, fieldWidth, config.getendraid_omenScript());
-		regenerationScript = createField(xPositions[1], y + rowHeight * 8, fieldWidth, config.getregenerationScript());
-		endregenerationScript = createField(xPositions[1] + 78, y + rowHeight * 8, fieldWidth, config.getendregenerationScript());
-		resistanceScript = createField(xPositions[1], y + rowHeight * 9, fieldWidth, config.getresistanceScript());
-		endresistanceScript = createField(xPositions[1] + 78, y + rowHeight * 9, fieldWidth, config.getendresistanceScript());
-		saturationScript = createField(xPositions[1], y + rowHeight * 10, fieldWidth, config.getsaturationScript());
-		endsaturationScript = createField(xPositions[1] + 78, y + rowHeight * 10, fieldWidth, config.getendsaturationScript());
-		slow_fallingScript = createField(xPositions[1], y + rowHeight * 11, fieldWidth, config.getslow_fallingScript());
-		endslow_fallingScript = createField(xPositions[1] + 78, y + rowHeight * 11, fieldWidth, config.getendslow_fallingScript());
-		speedScript = createField(xPositions[1], y + rowHeight * 12, fieldWidth, config.getspeedScript());
-		endspeedScript = createField(xPositions[1] + 78, y + rowHeight * 12, fieldWidth, config.getendspeedScript());
-		strengthScript = createField(xPositions[1], y + rowHeight * 13, fieldWidth, config.getstrengthScript());
-		endstrengthScript = createField(xPositions[1] + 78, y + rowHeight * 13, fieldWidth, config.getendstrengthScript());
-		trial_omenScript = createField(xPositions[1], y + rowHeight * 14, fieldWidth, config.gettrial_omenScript());
-		endtrial_omenScript = createField(xPositions[1] + 78, y + rowHeight * 14, fieldWidth, config.getendtrial_omenScript());
-		water_breathingScript = createField(xPositions[1], y + rowHeight * 15, fieldWidth, config.getwater_breathingScript());
-		endwater_breathingScript = createField(xPositions[1] + 78, y + rowHeight * 15, fieldWidth, config.getendwater_breathingScript());
-		weaknessScript = createField(xPositions[1], y + rowHeight * 16, fieldWidth, config.getweaknessScript());
-		endweaknessScript = createField(xPositions[1] + 78, y + rowHeight * 16, fieldWidth, config.getendweaknessScript());
-		weavingScript = createField(xPositions[1], y + rowHeight * 17, fieldWidth, config.getweavingScript());
-		endweavingScript = createField(xPositions[1] + 78, y + rowHeight * 17, fieldWidth, config.getendweavingScript());
-		wind_chargeScript = createField(xPositions[1], y + rowHeight * 18, fieldWidth, config.getwind_chargeScript());
-		endwind_chargeScript = createField(xPositions[1] + 78, y + rowHeight * 18, fieldWidth, config.getendwind_chargeScript());
-		witherScript = createField(xPositions[1], y + rowHeight * 19, fieldWidth, config.getwitherScript());
-		endwitherScript = createField(xPositions[1] + 78, y + rowHeight * 19, fieldWidth, config.getendwitherScript());
-		lavaScript = createField(xPositions[1], y + rowHeight * 20, fieldWidth, config.getlavaScript());
-		endlavaScript = createField(xPositions[1] + 78, y + rowHeight * 20, fieldWidth, config.getendlavaScript());
-		enterNetherScript = createField(xPositions[1], y + rowHeight * 21, fieldWidth, config.getenterNetherScript());
-		exitNetherScript = createField(xPositions[1] + 78, y + rowHeight * 21, fieldWidth, config.getexitNetherScript());
-		enterEndScript = createField(xPositions[1], y + rowHeight * 22, fieldWidth, config.getenterEndScript());
-		exitEndScript = createField(xPositions[1] + 78, y + rowHeight * 22, fieldWidth, config.getexitEndScript());
-
+		scriptFields.clear();
+		fieldBaseY.clear();
+		for (int column = 0; column < SCRIPT_FIELDS.size(); column++) {
+			List<ScriptField> columnFields = SCRIPT_FIELDS.get(column);
+			for (int row = 0; row < columnFields.size(); row++) {
+				ScriptField scriptField = columnFields.get(row);
+				int fieldY = y + rowHeight * row;
+				scriptFields.put(scriptField.startKey(), createField(xPositions[column], fieldY, fieldWidth, config.getScript(scriptField.startKey())));
+				scriptFields.put(scriptField.endKey(), createField(xPositions[column] + 78, fieldY, fieldWidth, config.getScript(scriptField.endKey())));
+			}
+		}
 		this.addRenderableWidget(Button.builder(
 				Component.translatable("screen.homeassistant-controll.secondary.save"),
 				button -> {
@@ -239,44 +115,9 @@ public class SecondarySettingsScreen extends Screen {
 
 	private void saveScriptIds() {
 		ModConfig savedConfig = ModConfig.get();
-		savedConfig.setValuesEffects(
-				absorptionScript.getValue(), unluckScript.getValue(), bad_omenScript.getValue(),
-				blindnessScript.getValue(), breath_of_the_nautilusScript.getValue(),
-				conduit_powerScript.getValue(), darknessScript.getValue(), dolphins_graceScript.getValue(),
-				fire_resistanceScript.getValue(), freezingScript.getValue(), glowingScript.getValue(),
-				hasteScript.getValue(), health_boostScript.getValue(), hero_of_the_villageScript.getValue(),
-				hungerScript.getValue(), infestedScript.getValue(), instant_damageScript.getValue(),
-				instant_healthScript.getValue(), invisibilityScript.getValue(), jump_boostScript.getValue(),
-				levitationScript.getValue(), luckScript.getValue(), mining_fatigueScript.getValue(),
-				nauseaScript.getValue(), night_visionScript.getValue(), oozingScript.getValue(),
-				poisonScript.getValue(), raid_omenScript.getValue(), regenerationScript.getValue(),
-				resistanceScript.getValue(), saturationScript.getValue(), slow_fallingScript.getValue(),
-				speedScript.getValue(), strengthScript.getValue(), trial_omenScript.getValue(),
-				water_breathingScript.getValue(), weaknessScript.getValue(), weavingScript.getValue(),
-				wind_chargeScript.getValue(), witherScript.getValue());
-		savedConfig.setendValuesEffects(
-				endabsorptionScript.getValue(), endunluckScript.getValue(), endbad_omenScript.getValue(),
-				endblindnessScript.getValue(), endbreath_of_the_nautilusScript.getValue(),
-				endconduit_powerScript.getValue(), enddarknessScript.getValue(), enddolphins_graceScript.getValue(),
-				endfire_resistanceScript.getValue(), endfreezingScript.getValue(), endglowingScript.getValue(),
-				endhasteScript.getValue(), endhealth_boostScript.getValue(), endhero_of_the_villageScript.getValue(),
-				endhungerScript.getValue(), endinfestedScript.getValue(), endinstant_damageScript.getValue(),
-				endinstant_healthScript.getValue(), endinvisibilityScript.getValue(), endjump_boostScript.getValue(),
-				endlevitationScript.getValue(), endluckScript.getValue(), endmining_fatigueScript.getValue(),
-				endnauseaScript.getValue(), endnight_visionScript.getValue(), endoozingScript.getValue(),
-				endpoisonScript.getValue(), endraid_omenScript.getValue(), endregenerationScript.getValue(),
-				endresistanceScript.getValue(), endsaturationScript.getValue(), endslow_fallingScript.getValue(),
-				endspeedScript.getValue(), endstrengthScript.getValue(), endtrial_omenScript.getValue(),
-				endwater_breathingScript.getValue(), endweaknessScript.getValue(), endweavingScript.getValue(),
-				endwind_chargeScript.getValue(), endwitherScript.getValue());
-		savedConfig.setFireScript(fireScript.getValue(), endfireScript.getValue());
-		savedConfig.setWaterAndLavaScripts(
-				waterScript.getValue(), endwaterScript.getValue(),
-				lavaScript.getValue(), endlavaScript.getValue());
-		savedConfig.setDimensionScripts(
-				enterOverWorldScript.getValue(), exitOverWorldScript.getValue(),
-				enterNetherScript.getValue(), exitNetherScript.getValue(),
-				enterEndScript.getValue(), exitEndScript.getValue());
+		for (Map.Entry<String, EditBox> entry : scriptFields.entrySet()) {
+			savedConfig.setScript(entry.getKey(), entry.getValue().getValue());
+		}
 		savedConfig.save();
 	}
 
@@ -342,23 +183,13 @@ public class SecondarySettingsScreen extends Screen {
 			graphics.text(this.font, endHint, xPositions[column] + 78, 32, 0xFFFFFFFF, true);
 		}
 
-		String[][] effectKeys = {
-				{"absorption", "unluck", "bad_omen", "blindness", "breath_of_the_nautilus",
-						"conduit_power", "darkness", "dolphins_grace", "fire_resistance", "freezing",
-						"glowing", "haste", "health_boost", "hero_of_the_village", "hunger",
-						"infested", "instant_damage", "instant_health", "invisibility", "jump_boost", "fire", "water", "overworld"},
-				{"levitation", "luck", "mining_fatigue", "nausea", "night_vision",
-						"oozing", "poison", "raid_omen", "regeneration", "resistance",
-						"saturation", "slow_falling", "speed", "strength", "trial_omen",
-						"water_breathing", "weakness", "weaving", "wind_charge", "wither", "lava", "nether", "end"}
-		};
-
 		int top = visibleTop();
 		int bottom = visibleBottom();
 		graphics.enableScissor(0, top, this.width, bottom);
-		for (int column = 0; column < effectKeys.length; column++) {
-			for (int row = 0; row < effectKeys[column].length; row++) {
-				Component label = Component.translatable(effectTranslationKey(effectKeys[column][row]));
+		for (int column = 0; column < SCRIPT_FIELDS.size(); column++) {
+			List<ScriptField> columnFields = SCRIPT_FIELDS.get(column);
+			for (int row = 0; row < columnFields.size(); row++) {
+				Component label = Component.translatable(effectTranslationKey(columnFields.get(row).label()));
 				int rowY = labelY + row * 40 - scrollOffset;
 				graphics.text(this.font, label, xPositions[column], rowY, 0xFFFFFFFF, true);
 			}

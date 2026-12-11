@@ -69,6 +69,7 @@ public class SecondarySettingsScreen extends Screen {
 	private final Map<String, EditBox> scriptFields = new LinkedHashMap<>();
 	private final Map<EditBox, Integer> fieldBaseY = new LinkedHashMap<>();
 	private int scrollOffset;
+	private int selectedCategory = 0; // 0 = Effects, 1 = Environment/Dimensions
 
 	public SecondarySettingsScreen(Screen parent) {
 		super(Component.translatable("screen.homeassistant-controll.secondary.title"));
@@ -79,24 +80,43 @@ public class SecondarySettingsScreen extends Screen {
 	protected void init() {
 		ModConfig config = ModConfig.get();
 
-		int columnWidth = 280;
-		int fieldWidth = 74;
+		int columnWidth = 320;
+		int fieldWidth = 100;
 		int startX = Math.max(10, (this.width - columnWidth * 2) / 2);
-		int y = 86;
-		int rowHeight = 40;
+		int y = 100;
+		int rowHeight = 36;
 
 		int[] xPositions = {startX, startX + columnWidth};
 		scriptFields.clear();
 		fieldBaseY.clear();
+		
+		// Category tabs
+		this.addRenderableWidget(Button.builder(
+				Component.translatable("screen.homeassistant-controll.secondary.category.effects"),
+				button -> {
+					selectedCategory = 0;
+					updateScroll();
+				})
+				.bounds(startX, 50, 140, 20).build());
+		
+		this.addRenderableWidget(Button.builder(
+				Component.translatable("screen.homeassistant-controll.secondary.category.environment"),
+				button -> {
+					selectedCategory = 1;
+					updateScroll();
+				})
+				.bounds(startX + 150, 50, 140, 20).build());
+
 		for (int column = 0; column < SCRIPT_FIELDS.size(); column++) {
 			List<ScriptField> columnFields = SCRIPT_FIELDS.get(column);
 			for (int row = 0; row < columnFields.size(); row++) {
 				ScriptField scriptField = columnFields.get(row);
 				int fieldY = y + rowHeight * row;
 				scriptFields.put(scriptField.startKey(), createField(xPositions[column], fieldY, fieldWidth, config.getScript(scriptField.startKey())));
-				scriptFields.put(scriptField.endKey(), createField(xPositions[column] + 78, fieldY, fieldWidth, config.getScript(scriptField.endKey())));
+				scriptFields.put(scriptField.endKey(), createField(xPositions[column] + fieldWidth + 10, fieldY, fieldWidth, config.getScript(scriptField.endKey())));
 			}
 		}
+
 		this.addRenderableWidget(Button.builder(
 				Component.translatable("screen.homeassistant-controll.secondary.save"),
 				button -> {
@@ -110,6 +130,11 @@ public class SecondarySettingsScreen extends Screen {
 				button -> this.minecraft.gui.setScreen(this.parent))
 				.bounds(this.width / 2 + 10, this.height - 40, 100, 20).build());
 
+		this.addRenderableWidget(Button.builder(
+				Component.translatable("screen.homeassistant-controll.secondary.clear_all"),
+				button -> clearAllFields())
+				.bounds(this.width / 2 - 220, this.height - 40, 100, 20).build());
+
 		updateScroll();
 	}
 
@@ -119,6 +144,12 @@ public class SecondarySettingsScreen extends Screen {
 			savedConfig.setScript(entry.getKey(), entry.getValue().getValue());
 		}
 		savedConfig.save();
+	}
+
+	private void clearAllFields() {
+		for (EditBox field : scriptFields.values()) {
+			field.setValue("");
+		}
 	}
 
 	private EditBox createField(int x, int y, int width, String value) {
@@ -131,7 +162,7 @@ public class SecondarySettingsScreen extends Screen {
 	}
 
 	private int visibleTop() {
-		return 48;
+		return 80;
 	}
 
 	private int visibleBottom() {
@@ -139,7 +170,7 @@ public class SecondarySettingsScreen extends Screen {
 	}
 
 	private int maxScrollOffset() {
-		int contentBottom = 86 + 23 * 40 + 20;
+		int contentBottom = 100 + 23 * 36 + 20;
 		return Math.max(1, contentBottom - visibleBottom());
 	}
 
@@ -150,9 +181,14 @@ public class SecondarySettingsScreen extends Screen {
 
 		for (Map.Entry<EditBox, Integer> entry : fieldBaseY.entrySet()) {
 			EditBox field = entry.getKey();
-			int y = entry.getValue() - scrollOffset;
+			int baseY = entry.getValue();
+			// Only show fields for the selected category
+			boolean isCategory0 = baseY < 100 + 23 * 36 / 2;
+			boolean shouldShow = (selectedCategory == 0 && isCategory0) || (selectedCategory == 1 && !isCategory0);
+			
+			int y = baseY - scrollOffset;
 			field.setY(y);
-			field.visible = y + 20 >= top && y <= bottom;
+			field.visible = shouldShow && y + 20 >= top && y <= bottom;
 		}
 	}
 
@@ -169,29 +205,42 @@ public class SecondarySettingsScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 
 		Component title = Component.translatable("screen.homeassistant-controll.secondary.title");
-		graphics.text(this.font, title, (this.width - this.font.width(title)) / 2, 20, 0xFFFFFFFF, true);
+		graphics.text(this.font, title, (this.width - this.font.width(title)) / 2, 15, 0xFFFFFFFF, true);
 
-		int columnWidth = 280;
+		int columnWidth = 320;
 		int startX = Math.max(10, (this.width - columnWidth * 2) / 2);
-		int labelY = 70;
+		int labelY = 80;
 		int[] xPositions = {startX, startX + columnWidth};
 		Component startHint = Component.translatable("screen.homeassistant-controll.secondary.start");
 		Component endHint = Component.translatable("screen.homeassistant-controll.secondary.end");
 
 		for (int column = 0; column < xPositions.length; column++) {
-			graphics.text(this.font, startHint, xPositions[column], 32, 0xFFFFFFFF, true);
-			graphics.text(this.font, endHint, xPositions[column] + 78, 32, 0xFFFFFFFF, true);
+			graphics.text(this.font, startHint, xPositions[column], 60, 0xFFAAAAAA, true);
+			graphics.text(this.font, endHint, xPositions[column] + 110, 60, 0xFFAAAAAA, true);
 		}
+
+		// Category labels
+		Component categoryLabel = Component.translatable(selectedCategory == 0 
+			? "screen.homeassistant-controll.secondary.category.effects" 
+			: "screen.homeassistant-controll.secondary.category.environment");
+		graphics.text(this.font, categoryLabel, startX, 35, 0xFFFFFF00, true);
 
 		int top = visibleTop();
 		int bottom = visibleBottom();
 		graphics.enableScissor(0, top, this.width, bottom);
+		
 		for (int column = 0; column < SCRIPT_FIELDS.size(); column++) {
 			List<ScriptField> columnFields = SCRIPT_FIELDS.get(column);
 			for (int row = 0; row < columnFields.size(); row++) {
-				Component label = Component.translatable(effectTranslationKey(columnFields.get(row).label()));
-				int rowY = labelY + row * 40 - scrollOffset;
-				graphics.text(this.font, label, xPositions[column], rowY, 0xFFFFFFFF, true);
+				ScriptField scriptField = columnFields.get(row);
+				boolean isCategory0 = row < 23;
+				boolean shouldShow = (selectedCategory == 0 && isCategory0) || (selectedCategory == 1 && !isCategory0);
+				
+				if (shouldShow) {
+					Component label = Component.translatable(effectTranslationKey(scriptField.label()));
+					int rowY = labelY + row * 36 - scrollOffset;
+					graphics.text(this.font, label, xPositions[column], rowY, 0xFFFFFFFF, true);
+				}
 			}
 		}
 		graphics.disableScissor();

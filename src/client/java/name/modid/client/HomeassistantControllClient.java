@@ -107,6 +107,10 @@ public class HomeassistantControllClient implements ClientModInitializer {
 			KeyMapping.Category.MISC
 	));
 
+	static Component getOpenConfigKeyMessage() {
+		return OPEN_CONFIG_KEY.getTranslatedKeyMessage();
+	}
+
 	@Override
 	public void onInitializeClient() {
 		ModConfig config = ModConfig.get();
